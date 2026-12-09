@@ -2,6 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
+html.intro-seen [data-intro-cover] {
+  display: none !important;
+}
+
+html.intro-seen [data-intro-site] {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;

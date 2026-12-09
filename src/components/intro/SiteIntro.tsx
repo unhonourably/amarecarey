@@ -1,10 +1,26 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { releaseBgm } from "@/lib/audio";
 
 const FADE_MS = 1600;
+const INTRO_SEEN_KEY = "site-intro-seen";
 let introMounted = false;
+
+function hasSeenIntro() {
+  try {
+    return sessionStorage.getItem(INTRO_SEEN_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function markIntroSeen() {
+  try {
+    sessionStorage.setItem(INTRO_SEEN_KEY, "1");
+  } catch {}
+  document.documentElement.classList.add("intro-seen");
+}
 
 type Phase = "black" | "video" | "out" | "site" | "done";
 
@@ -13,15 +29,31 @@ export function SiteIntro({ children }: { children: ReactNode }) {
   const startedOut = useRef(false);
   const finished = useRef(false);
   const finishRef = useRef<() => void>(() => {});
-  const [phase, setPhase] = useState<Phase>("black");
+  const [phase, setPhase] = useState<Phase>(() => {
+    if (typeof window !== "undefined" && hasSeenIntro()) return "done";
+    return "black";
+  });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     introMounted = true;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) {
+
+    if (hasSeenIntro()) {
+      document.documentElement.classList.add("intro-seen");
       releaseBgm();
       setPhase("done");
-      return;
+      return () => {
+        introMounted = false;
+      };
+    }
+
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) {
+      markIntroSeen();
+      releaseBgm();
+      setPhase("done");
+      return () => {
+        introMounted = false;
+      };
     }
 
     const previousOverflow = document.body.style.overflow;
@@ -32,7 +64,9 @@ export function SiteIntro({ children }: { children: ReactNode }) {
       document.body.style.overflow = previousOverflow;
       releaseBgm();
       setPhase("done");
-      return;
+      return () => {
+        introMounted = false;
+      };
     }
 
     let beginTimer = 0;
@@ -47,6 +81,7 @@ export function SiteIntro({ children }: { children: ReactNode }) {
     const finish = () => {
       if (finished.current) return;
       finished.current = true;
+      markIntroSeen();
       releaseBgm();
       setPhase("site");
       release();
@@ -56,6 +91,7 @@ export function SiteIntro({ children }: { children: ReactNode }) {
     finishRef.current = finish;
 
     const begin = () => {
+      markIntroSeen();
       setPhase("video");
       video.muted = true;
       void video.play().catch(() => finish());
@@ -93,6 +129,14 @@ export function SiteIntro({ children }: { children: ReactNode }) {
       if (video.readyState < 2) finish();
     }, 12000);
 
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted || !hasSeenIntro()) return;
+      video.pause();
+      finish();
+      setPhase("done");
+    };
+    window.addEventListener("pageshow", onPageShow);
+
     return () => {
       introMounted = false;
       release();
@@ -104,6 +148,7 @@ export function SiteIntro({ children }: { children: ReactNode }) {
       video.removeEventListener("ended", onEnded);
       video.removeEventListener("error", finish);
       if (onReady) video.removeEventListener("canplay", onReady);
+      window.removeEventListener("pageshow", onPageShow);
       queueMicrotask(() => {
         if (!introMounted) releaseBgm();
       });
@@ -116,6 +161,7 @@ export function SiteIntro({ children }: { children: ReactNode }) {
   return (
     <>
       <div
+        data-intro-site
         className="transition-opacity ease-[cubic-bezier(0.22,1,0.36,1)]"
         style={{
           opacity: siteVisible ? 1 : 0,
@@ -129,6 +175,7 @@ export function SiteIntro({ children }: { children: ReactNode }) {
       </div>
       {showCover && (
         <div
+          data-intro-cover
           className="fixed inset-0 z-[90] bg-black transition-opacity ease-[cubic-bezier(0.22,1,0.36,1)]"
           style={{
             opacity: phase === "site" ? 0 : 1,
