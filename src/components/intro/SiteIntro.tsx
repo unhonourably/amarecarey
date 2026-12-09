@@ -1,0 +1,172 @@
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { releaseBgm } from "@/lib/audio";
+
+const FADE_MS = 1600;
+let introMounted = false;
+
+type Phase = "black" | "video" | "out" | "site" | "done";
+
+export function SiteIntro({ children }: { children: ReactNode }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const startedOut = useRef(false);
+  const finished = useRef(false);
+  const finishRef = useRef<() => void>(() => {});
+  const [phase, setPhase] = useState<Phase>("black");
+
+  useEffect(() => {
+    introMounted = true;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) {
+      releaseBgm();
+      setPhase("done");
+      return;
+    }
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const video = videoRef.current;
+    if (!video) {
+      document.body.style.overflow = previousOverflow;
+      releaseBgm();
+      setPhase("done");
+      return;
+    }
+
+    let beginTimer = 0;
+    let finishTimer = 0;
+    let unmountTimer = 0;
+    let onReady: (() => void) | null = null;
+
+    const release = () => {
+      document.body.style.overflow = previousOverflow;
+    };
+
+    const finish = () => {
+      if (finished.current) return;
+      finished.current = true;
+      releaseBgm();
+      setPhase("site");
+      release();
+      unmountTimer = window.setTimeout(() => setPhase("done"), FADE_MS + 80);
+    };
+
+    finishRef.current = finish;
+
+    const begin = () => {
+      setPhase("video");
+      video.muted = true;
+      void video.play().catch(() => finish());
+    };
+
+    const onTime = () => {
+      if (!Number.isFinite(video.duration) || video.duration <= 0) return;
+      const remaining = video.duration - video.currentTime;
+      if (remaining <= FADE_MS / 1000 && !startedOut.current) {
+        startedOut.current = true;
+        releaseBgm();
+        setPhase("out");
+      }
+    };
+
+    const onEnded = () => {
+      finishTimer = window.setTimeout(finish, 420);
+    };
+
+    video.addEventListener("timeupdate", onTime);
+    video.addEventListener("ended", onEnded);
+    video.addEventListener("error", finish);
+
+    if (video.readyState >= 2) {
+      beginTimer = window.setTimeout(begin, 220);
+    } else {
+      onReady = () => {
+        if (onReady) video.removeEventListener("canplay", onReady);
+        beginTimer = window.setTimeout(begin, 220);
+      };
+      video.addEventListener("canplay", onReady);
+    }
+
+    const failSafe = window.setTimeout(() => {
+      if (video.readyState < 2) finish();
+    }, 12000);
+
+    return () => {
+      introMounted = false;
+      release();
+      window.clearTimeout(beginTimer);
+      window.clearTimeout(finishTimer);
+      window.clearTimeout(unmountTimer);
+      window.clearTimeout(failSafe);
+      video.removeEventListener("timeupdate", onTime);
+      video.removeEventListener("ended", onEnded);
+      video.removeEventListener("error", finish);
+      if (onReady) video.removeEventListener("canplay", onReady);
+      queueMicrotask(() => {
+        if (!introMounted) releaseBgm();
+      });
+    };
+  }, []);
+
+  const siteVisible = phase === "site" || phase === "done";
+  const showCover = phase !== "done";
+
+  return (
+    <>
+      <div
+        className="transition-opacity ease-[cubic-bezier(0.22,1,0.36,1)]"
+        style={{
+          opacity: siteVisible ? 1 : 0,
+          transitionDuration: `${FADE_MS}ms`,
+          pointerEvents: siteVisible ? "auto" : "none",
+        }}
+        aria-hidden={!siteVisible}
+        {...(siteVisible ? {} : { inert: "" })}
+      >
+        {children}
+      </div>
+      {showCover && (
+        <div
+          className="fixed inset-0 z-[90] bg-black transition-opacity ease-[cubic-bezier(0.22,1,0.36,1)]"
+          style={{
+            opacity: phase === "site" ? 0 : 1,
+            transitionDuration: `${FADE_MS}ms`,
+          }}
+        >
+          <video
+            ref={videoRef}
+            className="h-full w-full object-cover transition-opacity ease-[cubic-bezier(0.22,1,0.36,1)]"
+            style={{
+              opacity: phase === "video" ? 1 : 0,
+              transitionDuration: `${FADE_MS}ms`,
+            }}
+            src="/videos/background.mp4"
+            playsInline
+            muted
+            preload="auto"
+          />
+          {phase === "video" && (
+            <button
+              type="button"
+              onClick={() => {
+                const video = videoRef.current;
+                if (video) video.pause();
+                if (!startedOut.current) {
+                  startedOut.current = true;
+                  releaseBgm();
+                  setPhase("out");
+                }
+                window.setTimeout(() => finishRef.current(), FADE_MS);
+              }}
+              className="absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-[max(1.25rem,env(safe-area-inset-right))] text-[0.65rem] uppercase tracking-[0.28em] text-white/55 transition-colors hover:text-white"
+            >
+              Skip
+            </button>
+          )}
+        </div>
+      )}
+    </>
+  );
+}

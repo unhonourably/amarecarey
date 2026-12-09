@@ -25,19 +25,23 @@
 
   body {
     @apply bg-canvas text-ink-50 font-sans antialiased;
-    background-color: #000000;
+    background-color: #050806;
+    background-image:
+      radial-gradient(ellipse 90% 46% at 50% -12%, rgba(46, 122, 78, 0.16), transparent 58%),
+      radial-gradient(ellipse 42% 32% at 100% 100%, rgba(18, 64, 42, 0.14), transparent 62%);
+    background-attachment: fixed;
     min-height: 100vh;
     min-height: 100dvh;
     overflow-x: hidden;
   }
 
   ::selection {
-    background: rgba(255, 255, 255, 0.14);
-    color: #f5f5f5;
+    background: rgba(92, 168, 122, 0.28);
+    color: #f4faf6;
   }
 
   :focus-visible {
-    outline: 1px solid rgba(255, 255, 255, 0.35);
+    outline: 1px solid rgba(154, 196, 168, 0.55);
     outline-offset: 3px;
   }
 }
@@ -77,11 +81,11 @@
     height: 0.35rem;
     transform: translate(-50%, -20%);
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.95);
+    background: rgba(214, 236, 220, 0.95);
     box-shadow:
-      0 0 0.35rem 0.08rem rgba(255, 255, 255, 0.65),
-      0 0 0.9rem 0.25rem rgba(255, 255, 255, 0.22),
-      0 0 1.4rem 0.45rem rgba(255, 255, 255, 0.08);
+      0 0 0.35rem 0.08rem rgba(186, 224, 198, 0.7),
+      0 0 0.9rem 0.25rem rgba(46, 122, 78, 0.38),
+      0 0 1.4rem 0.45rem rgba(16, 64, 40, 0.22);
   }
 
   @keyframes pfp-orbit-spin {
@@ -112,8 +116,8 @@
       100vw - 1.5rem - env(safe-area-inset-left) - env(safe-area-inset-right)
     );
     padding: 0.45rem 0.6rem;
-    border: 1px solid #1a1a1a;
-    background: rgba(0, 0, 0, 0.72);
+    border: 1px solid rgba(154, 196, 168, 0.22);
+    background: rgba(5, 8, 6, 0.78);
     touch-action: manipulation;
     flex-direction: column;
     align-items: flex-end;

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { siteConfig } from "@/config/site";
 import {
   defaultVolumeForTrack,
+  isBgmHeld,
   pickUniformTrackExcluding,
   resolveBgmTrack,
   setResolvedBgmTrack,
@@ -49,7 +50,7 @@ export function BackgroundMusic() {
 
   const tryPlay = useCallback(() => {
     const audio = audioRef.current;
-    if (!audio || adminRoute || !trackSrc) return;
+    if (!audio || adminRoute || !trackSrc || isBgmHeld()) return;
     if (!canStartPlayback(audio)) return;
     void audio.play().then(() => {
       unlockedRef.current = true;
@@ -110,6 +111,12 @@ export function BackgroundMusic() {
   }, [volume]);
 
   useLayoutEffect(() => {
+    const onRelease = () => tryPlay();
+    window.addEventListener("bgm-release", onRelease);
+    return () => window.removeEventListener("bgm-release", onRelease);
+  }, [tryPlay]);
+
+  useLayoutEffect(() => {
     const audio = audioRef.current;
     if (!audio || adminRoute || !trackSrc) return;
 
@@ -156,7 +163,6 @@ export function BackgroundMusic() {
           src={trackSrc}
           preload="auto"
           playsInline
-          autoPlay
           onEnded={onTrackEnded}
           onLoadedMetadata={onBufferReady}
           onLoadedData={onBufferReady}
