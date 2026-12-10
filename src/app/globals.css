@@ -11,6 +11,17 @@ html.intro-seen [data-intro-site] {
   pointer-events: auto !important;
 }
 
+@media (max-width: 767px), (hover: none) and (pointer: coarse) {
+  [data-intro-cover] {
+    display: none !important;
+  }
+
+  [data-intro-site] {
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;

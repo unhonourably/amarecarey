@@ -22,6 +22,14 @@ function markIntroSeen() {
   document.documentElement.classList.add("intro-seen");
 }
 
+function isMobileIntroSkipped() {
+  if (typeof window === "undefined") return false;
+  return (
+    window.matchMedia("(max-width: 767px)").matches ||
+    window.matchMedia("(hover: none) and (pointer: coarse)").matches
+  );
+}
+
 type Phase = "black" | "video" | "out" | "site" | "done";
 
 export function SiteIntro({ children }: { children: ReactNode }) {
@@ -30,7 +38,8 @@ export function SiteIntro({ children }: { children: ReactNode }) {
   const finished = useRef(false);
   const finishRef = useRef<() => void>(() => {});
   const [phase, setPhase] = useState<Phase>(() => {
-    if (typeof window !== "undefined" && hasSeenIntro()) return "done";
+    if (typeof window !== "undefined" && (hasSeenIntro() || isMobileIntroSkipped()))
+      return "done";
     return "black";
   });
 
@@ -47,7 +56,7 @@ export function SiteIntro({ children }: { children: ReactNode }) {
     }
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) {
+    if (reduce || isMobileIntroSkipped()) {
       markIntroSeen();
       releaseBgm();
       setPhase("done");
@@ -94,6 +103,10 @@ export function SiteIntro({ children }: { children: ReactNode }) {
       markIntroSeen();
       setPhase("video");
       video.muted = true;
+      if (video.preload === "none") {
+        video.preload = "auto";
+        video.load();
+      }
       void video.play().catch(() => finish());
     };
 
@@ -192,7 +205,7 @@ export function SiteIntro({ children }: { children: ReactNode }) {
             src="/videos/background.mp4"
             playsInline
             muted
-            preload="auto"
+            preload="none"
           />
           {phase === "video" && (
             <button
