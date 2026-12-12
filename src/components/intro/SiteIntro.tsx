@@ -1,11 +1,9 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { releaseBgm } from "@/lib/audio";
 
 const FADE_MS = 1600;
 const INTRO_SEEN_KEY = "site-intro-seen";
-let introMounted = false;
 
 function hasSeenIntro() {
   try {
@@ -44,25 +42,17 @@ export function SiteIntro({ children }: { children: ReactNode }) {
   });
 
   useLayoutEffect(() => {
-    introMounted = true;
-
     if (hasSeenIntro()) {
       document.documentElement.classList.add("intro-seen");
-      releaseBgm();
       setPhase("done");
-      return () => {
-        introMounted = false;
-      };
+      return;
     }
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce || isMobileIntroSkipped()) {
       markIntroSeen();
-      releaseBgm();
       setPhase("done");
-      return () => {
-        introMounted = false;
-      };
+      return;
     }
 
     const previousOverflow = document.body.style.overflow;
@@ -71,11 +61,8 @@ export function SiteIntro({ children }: { children: ReactNode }) {
     const video = videoRef.current;
     if (!video) {
       document.body.style.overflow = previousOverflow;
-      releaseBgm();
       setPhase("done");
-      return () => {
-        introMounted = false;
-      };
+      return;
     }
 
     let beginTimer = 0;
@@ -91,7 +78,6 @@ export function SiteIntro({ children }: { children: ReactNode }) {
       if (finished.current) return;
       finished.current = true;
       markIntroSeen();
-      releaseBgm();
       setPhase("site");
       release();
       unmountTimer = window.setTimeout(() => setPhase("done"), FADE_MS + 80);
@@ -115,7 +101,6 @@ export function SiteIntro({ children }: { children: ReactNode }) {
       const remaining = video.duration - video.currentTime;
       if (remaining <= FADE_MS / 1000 && !startedOut.current) {
         startedOut.current = true;
-        releaseBgm();
         setPhase("out");
       }
     };
@@ -151,7 +136,6 @@ export function SiteIntro({ children }: { children: ReactNode }) {
     window.addEventListener("pageshow", onPageShow);
 
     return () => {
-      introMounted = false;
       release();
       window.clearTimeout(beginTimer);
       window.clearTimeout(finishTimer);
@@ -162,9 +146,6 @@ export function SiteIntro({ children }: { children: ReactNode }) {
       video.removeEventListener("error", finish);
       if (onReady) video.removeEventListener("canplay", onReady);
       window.removeEventListener("pageshow", onPageShow);
-      queueMicrotask(() => {
-        if (!introMounted) releaseBgm();
-      });
     };
   }, []);
 
@@ -215,7 +196,6 @@ export function SiteIntro({ children }: { children: ReactNode }) {
                 if (video) video.pause();
                 if (!startedOut.current) {
                   startedOut.current = true;
-                  releaseBgm();
                   setPhase("out");
                 }
                 window.setTimeout(() => finishRef.current(), FADE_MS);
