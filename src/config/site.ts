@@ -78,8 +78,8 @@ export const siteConfig = {
   },
   hero: {
     introduction: "",
-    tagline: "burdened with glorious purpose",
-    age: "19",
+    tagline: "infinite and unlimited",
+    age: "18",
     focus: [],
   },
   about: {

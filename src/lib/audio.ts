@@ -3,21 +3,7 @@ import { siteConfig } from "@/config/site";
 type BgmWindow = Window & {
   __BGM_SRC__?: string;
   __BGM_EARLY__?: HTMLAudioElement;
-  __BGM_HOLD__?: boolean;
 };
-
-export function isBgmHeld(): boolean {
-  if (typeof window === "undefined") return false;
-  return Boolean((window as BgmWindow).__BGM_HOLD__);
-}
-
-export function releaseBgm() {
-  if (typeof window === "undefined") return;
-  const bgmWindow = window as BgmWindow;
-  if (!bgmWindow.__BGM_HOLD__) return;
-  bgmWindow.__BGM_HOLD__ = false;
-  window.dispatchEvent(new Event("bgm-release"));
-}
 
 export function titleForTrack(track: string): string {
   const titles = siteConfig.audio.trackTitles as
